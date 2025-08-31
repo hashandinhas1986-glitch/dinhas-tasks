@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Dinhas Tasks — Modern PWA</title>
+<!-- PWA manifest embedded as a data URL using your custom realistic icon -->
+<link rel="manifest" href='data:application/manifest+json,{"name":"Dinhas Tasks","short_name":"Dinhas Tasks","start_url":".","display":"standalone","background_color":"#0f172a","theme_color":"#6366f1","icons":[{"src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAYAAABS3GwHAACseElEQVR42oy9d7wmWVUu/Kxd9dYbT+pzOvfkGSYShhwESSoKGK...","sizes":"192x192","type":"image/png"},{"src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAYAAAD0eNT6AAEAAElEQVR42nT9W6+t65YeBj2tvd/Xx5hzrb13VbmqXOXErsJVsQ...","sizes":"512x512","type":"image/png"}]}' />
+<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAYAAABS3GwHAACseElEQVR42oy9d7wmWVUu/Kxd9dYbT+pzOvfkGSYShhwESSoKGK..." />
+<style>
+:root{
+  --bg:#0f172a; --panel:#111827; --card:#1f2937; --muted:#6b7280; --text:#e5e7eb; --brand:#6366f1; --ok:#10b981; --warn:#f59e0b; --danger:#ef4444;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;}
+body{font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto; background:var(--bg); color:var(--text);}
+.container{max-width:1000px;margin:0 auto;padding:20px}
+header{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.brand{display:flex;gap:12px;align-items:center}
+.brand img{width:36px;height:36px;border-radius:10px}
+.brand h1{margin:0;font-size:22px;letter-spacing:.2px}
+.controls{display:flex;gap:8px;flex-wrap:wrap}
+button{background:var(--brand);color:white;border:none;border-radius:12px;padding:10px 14px;font-weight:600;cursor:pointer}
+button.secondary{background:#374151}
+button.ghost{background:transparent;border:1px solid #374151}
+button:disabled{opacity:.6;cursor:not-allowed}
+.card{background:var(--card);border:1px solid #111827;border-radius:16px;padding:16px}
+.grid{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:900px){.grid{grid-template-columns:1.3fr .7fr}}
+.input{display:flex;gap:8px;flex-wrap:wrap}
+.input input,.input select,.input textarea{background:#0b1220;color:var(--text);border:1px solid #202a3a;border-radius:12px;padding:10px 12px}
+.input input[type="date"]{padding:9px 12px}
+.input textarea{min-height:42px;resize:vertical;flex:1}
+.badge{display:inline-flex;align-items:center;gap:6px;background:#0b1220;border:1px solid #202a3a;border-radius:999px;padding:6px 10px;color:var(--muted);font-size:12px}
+.list{display:flex;flex-direction:column;gap:10px}
+.task{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:flex-start;background:linear-gradient(180deg,#0b1220,#0c1322);border:1px solid #152033;border-radius:14px;padding:12px}
+.task.done{opacity:.6}
+.task .title{font-weight:600}
+.task .meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.task .actions{display:flex;gap:6px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.searchbar{display:flex;gap:8px;align-items:center}
+.searchbar input{flex:1}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:#0b1220;border:1px solid #202a3a;border-radius:12px;padding:12px;text-align:center}
+footer{opacity:.7;text-align:center;margin-top:20px;font-size:12px}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="brand">
+      <img alt="Dinhas Tasks Icon" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAYAAABS3GwHAACseElEQVR42oy9d7wmWVUu/Kxd9dYbT+pzOvfkGSYShhwESSoKGK..."/>
+      <h1>Dinhas Tasks</h1>
+    </div>
+    <div class="controls">
+      <button id="installBtn" class="secondary">Install App</button>
+      <button id="exportBtn" class="ghost">Export</button>
+      <button id="importBtn" class="ghost">Import</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- Left: Composer + List -->
+    <section class="card">
+      <div class="input" style="margin-bottom:8px">
+        <input id="title" placeholder="Task title *" style="flex:1"/>
+        <select id="priority">
+          <option value="Low">Low</option>
+          <option value="Medium" selected>Medium</option>
+          <option value="High">High (urgent)</option>
+        </select>
+        <input type="date" id="due" />
+      </div>
+      <div class="input" style="margin-bottom:12px">
+        <textarea id="notes" placeholder="Notes (optional)"></textarea>
+        <button id="addBtn">Add</button>
+      </div>
+
+      <div class="filters">
+        <div class="searchbar" style="flex:1">
+          <input id="search" placeholder="Search tasks…"/>
+          <select id="show">
+            <option value="all">All</option>
+            <option value="active" selected>Active</option>
+            <option value="done">Completed</option>
+          </select>
+          <select id="sort">
+            <option value="created_desc" selected>Newest</option>
+            <option value="created_asc">Oldest</option>
+            <option value="due_asc">Due soon</option>
+            <option value="due_desc">Due latest</option>
+            <option value="priority">Priority</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="list" class="list"></div>
+    </section>
+
+    <!-- Right: Stats & Tips -->
+    <aside class="card">
+      <h3 style="margin-top:0">Stats</h3>
+      <div class="stats">
+        <div class="stat"><div id="countAll" style="font-size:22px;font-weight:700">0</div><div>All</div></div>
+        <div class="stat"><div id="countActive" style="font-size:22px;font-weight:700">0</div><div>Active</div></div>
+        <div class="stat"><div id="countDone" style="font-size:22px;font-weight:700">0</div><div>Done</div></div>
+      </div>
+      <div style="margin-top:14px" class="badge">Hourly reminders are on ⏰</div>
+      <p style="margin-top:12px;color:var(--muted);font-size:14px">Install this as an app using the <b>Install App</b> button for the best experience and notifications.</p>
+    </aside>
+  </div>
+
+  <footer>© <span id="year"></span> Dinhas Tasks</footer>
+</div>
+
+<!-- Notification sound (loops for urgent tasks) -->
+<audio id="notifSound" src="https://actions.google.com/sounds/v1/alarms/beep_short.ogg" preload="auto" loop></audio>
+
+<script>
+// ========= State & Persistence =========
+const STORAGE_KEY = 'dinhas_tasks_v1';
+let state = { tasks: [], snoozeUntil: null };
+function load(){
+  try{ const raw=localStorage.getItem(STORAGE_KEY); if(raw){ state = JSON.parse(raw); } }catch(e){}
+  state.tasks ||= [];
+}
+function save(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+// ========= Helpers =========
+const $ = sel => document.querySelector(sel);
+const $$ = sel => Array.from(document.querySelectorAll(sel));
+const todayStr = () => new Date().toISOString().slice(0,10);
+function isSameDay(a,b){ return a && b && new Date(a).toDateString()===new Date(b).toDateString(); }
+function comparePriority(a){ return a==='High'?0:a==='Medium'?1:2; }
+function uid(){ return Math.random().toString(36).slice(2)+Date.now().toString(36) }
+
+// ========= Render =========
+function render(){
+  const q = $('#search').value.toLowerCase();
+  const show = $('#show').value; const sort = $('#sort').value;
+  let tasks = [...state.tasks];
+  if(q) tasks = tasks.filter(t=> (t.title+' '+(t.notes||'')).toLowerCase().includes(q));
+  if(show==='active') tasks = tasks.filter(t=>!t.completed); else if(show==='done') tasks = tasks.filter(t=>t.completed);
+  tasks.sort((a,b)=>{
+    if(sort==='created_desc') return (b.created||0)-(a.created||0);
+    if(sort==='created_asc') return (a.created||0)-(b.created||0);
+    if(sort==='due_asc') return (a.due||'').localeCompare(b.due||'');
+    if(sort==='due_desc') return (b.due||'').localeCompare(a.due||'');
+    if(sort==='priority') return comparePriority(a.priority)-comparePriority(b.priority);
+    return 0;
+  });
+
+  const list = $('#list'); list.innerHTML='';
+  for(const t of tasks){
+    const row = document.createElement('div'); row.className='task'+(t.completed?' done':'');
+    const chk = document.createElement('input'); chk.type='checkbox'; chk.checked=!!t.completed; chk.addEventListener('change',()=>{t.completed=chk.checked; save(); render();});
+
+    const center = document.createElement('div');
+    const title = document.createElement('div'); title.className='title'; title.textContent=t.title; center.appendChild(title);
+    const meta = document.createElement('div'); meta.className='meta';
+      if(t.priority){ const b = document.createElement('span'); b.className='badge'; b.textContent='Priority: '+t.priority; if(t.priority==='High') b.style.color='var(--warn)'; meta.appendChild(b); }
+      if(t.due){ const b = document.createElement('span'); b.className='badge'; b.textContent='Due: '+t.due; meta.appendChild(b); }
+      if(t.notes){ const b = document.createElement('span'); b.className='badge'; b.textContent='Notes'; b.title=t.notes; meta.appendChild(b); }
+    center.appendChild(meta);
+
+    const actions = document.createElement('div'); actions.className='actions';
+    const editBtn = document.createElement('button'); editBtn.className='secondary'; editBtn.textContent='Edit'; editBtn.onclick=()=>editTask(t.id);
+    const delBtn = document.createElement('button'); delBtn.className='ghost'; delBtn.textContent='Delete'; delBtn.onclick=()=>{ if(confirm('Delete task?')){ state.tasks = state.tasks.filter(x=>x.id!==t.id); save(); render(); } };
+    actions.appendChild(editBtn); actions.appendChild(delBtn);
+
+    row.appendChild(chk); row.appendChild(center); row.appendChild(actions);
+    list.appendChild(row);
+  }
+
+  // stats
+  $('#countAll').textContent = state.tasks.length;
+  $('#countActive').textContent = state.tasks.filter(t=>!t.completed).length;
+  $('#countDone').textContent = state.tasks.filter(t=>t.completed).length;
+}
+
+function editTask(id){
+  const t = state.tasks.find(x=>x.id===id); if(!t) return;
+  const title = prompt('Edit title', t.title); if(!title) return;
+  const notes = prompt('Edit notes', t.notes||'')||'';
+  const due = prompt('Edit due date (YYYY-MM-DD)', t.due||'')||'';
+  const priority = prompt('Priority: Low, Medium, High', t.priority||'Medium')||'Medium';
+  Object.assign(t,{title,notes,due,priority}); save(); render();
+}
+
+// ========= Add =========
+$('#addBtn').addEventListener('click',()=>{
+  const title = $('#title').value.trim(); if(!title){ alert('Please enter a title'); return; }
+  const notes = $('#notes').value.trim();
+  const due = $('#due').value || '';
+  const priority = $('#priority').value;
+  state.tasks.unshift({ id: uid(), title, notes, due, priority, created: Date.now(), completed:false });
+  $('#title').value=''; $('#notes').value=''; $('#due').value=''; $('#priority').value='Medium';
+  save(); render();
+});
+
+// Filters re-render
+['search','show','sort'].forEach(id=> $('#'+id).addEventListener('input', render));
+
+// ========= Export / Import =========
+$('#exportBtn').addEventListener('click',()=>{
+  const blob = new Blob([JSON.stringify(state,null,2)], {type:'application/json'});
+  const a = document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='dinhas_tasks_export.json'; a.click(); URL.revokeObjectURL(a.href);
+});
+$('#importBtn').addEventListener('click',()=>{
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='application/json'; inp.onchange=e=>{
+    const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ try{ const data=JSON.parse(r.result); if(data.tasks){state=data; save(); render();} }catch(err){ alert('Invalid file'); } }; r.readAsText(f);
+  }; inp.click();
+});
+
+// ========= Install prompt =========
+let deferredPrompt; const installBtn = $('#installBtn');
+window.addEventListener('beforeinstallprompt', (e)=>{ e.preventDefault(); deferredPrompt=e; installBtn.style.display='inline-flex'; });
+installBtn.addEventListener('click', async()=>{ if(!deferredPrompt) return; deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt=null; installBtn.style.display='none'; });
+
+// ========= Notifications & Service Worker =========
+function playNotificationSound(loop=false){ const a=$('#notifSound'); if(!a) return; a.loop=loop; a.currentTime=0; a.play().catch(()=>{}); }
+function stopNotificationSound(){ const a=$('#notifSound'); if(!a) return; a.pause(); a.currentTime=0; }
+
+function tasksDueToday(){ return state.tasks.filter(t=>!t.completed && t.due && isSameDay(t.due, todayStr())); }
+
+function notifyDue(){
+  const due = tasksDueToday();
+  // respect snooze
+  if(state.snoozeUntil && state.snoozeUntil>todayStr()) return;
+  if(due.length===0) return;
+  const urgent = due.some(t=>t.priority==='High');
+  const title = due.length===1? 'Task Due Today' : `${due.length} Tasks Due Today`;
+  const body = due.map(t=>t.title).join('\n');
+  navigator.serviceWorker.getRegistration().then(reg=>{
+    if(!reg) return;
+    reg.showNotification(title, {
+      body,
+      icon: document.querySelector('link[rel="icon"]').href,
+      badge: document.querySelector('link[rel="icon"]').href,
+      tag: 'due-today',
+      renotify: true,
+      actions: [
+        { action:'snooze', title:'Remind me tomorrow' },
+        { action:'stop', title:'Stop Alarm' },
+        { action:'open', title:'Open App' }
+      ]
+    });
+    playNotificationSound(urgent);
+  });
+}
+
+// Register minimal SW from a Blob (single-file app)
+async function registerSW(){
+  if(!('serviceWorker' in navigator)) return;
+  const code = `self.addEventListener('install',e=>{self.skipWaiting();});
+self.addEventListener('activate',e=>{e.waitUntil(clients.claim());});
+self.addEventListener('fetch',()=>{});
+self.addEventListener('notificationclick', e=>{
+  e.notification.close();
+  if(e.action==='snooze'){
+    e.waitUntil(clients.matchAll({type:'window'}).then(clis=>{ clis.forEach(c=>c.postMessage({type:'SNOOZE_TODAY'})); }));
+  } else if(e.action==='stop'){
+    e.waitUntil(clients.matchAll({type:'window'}).then(clis=>{ clis.forEach(c=>c.postMessage({type:'STOP_SOUND'})); }));
+  } else {
+    e.waitUntil(clients.matchAll({type:'window'}).then(clis=>{
+      for(const client of clis){ if('focus' in client) return client.focus(); }
+      if(clients.openWindow) return clients.openWindow('./');
+    }));
+    self.clients.matchAll({includeUncontrolled:true}).then(all=>{ all.forEach(c=>c.postMessage({type:'STOP_SOUND'})); });
+  }
+});`;
+  const swUrl = URL.createObjectURL(new Blob([code], {type:'application/javascript'}));
+  await navigator.serviceWorker.register(swUrl);
+}
+
+async function initNotifications(){
+  if(!('Notification' in window) || !navigator.serviceWorker) return;
+  const perm = await Notification.requestPermission();
+  if(perm!=='granted') return;
+  await registerSW();
+  notifyDue(); // on load
+  setInterval(notifyDue, 60*60*1000); // hourly
+}
+
+// Listen for SW messages
+navigator.serviceWorker?.addEventListener('message', (e)=>{
+  if(!e.data) return;
+  if(e.data.type==='SNOOZE_TODAY'){
+    const d=new Date(); d.setDate(d.getDate()+1); state.snoozeUntil = d.toISOString().slice(0,10); save(); stopNotificationSound();
+  }
+  if(e.data.type==='STOP_SOUND'){ stopNotificationSound(); }
+});
+
+// ========= Boot =========
+(function(){
+  $('#year').textContent = new Date().getFullYear();
+  load(); render(); initNotifications();
+})();
+</script>
+</body>
+</html>
